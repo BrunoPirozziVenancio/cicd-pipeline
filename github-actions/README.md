@@ -1,19 +1,26 @@
 # GitHub Actions Workflows
 
-Esta pasta contém exemplos de workflows GitHub Actions.
+Workflows de CI/CD para automacao de pipelines com GitHub Actions.
 
 ## Workflows
 
-### 1. Terraform Validation (`terraform-check.yml`)
-Valida sintaxe e estrutura dos arquivos Terraform a cada `push` ou `PR`.
+### ansible-lint.yml
+Valida a sintaxe e boas praticas dos playbooks Ansible.
+Executa automaticamente em todo push que alterar arquivos .yml.
 
-### 2. Ansible Lint (`ansible-lint.yml`)
-Executa o `ansible-lint` em todos os playbooks para garantir boas práticas.
+### docker-deploy.yml
+Faz o build da imagem Docker e publica no DockerHub.
+Executa automaticamente em push na branch main.
 
-### 3. Docker Deploy (`docker-deploy.yml`)
-Realiza build e push de imagem Docker para o DockerHub sempre que houver mudança na pasta `docker/`.
+### terraform-check.yml
+Valida o codigo Terraform com terraform fmt e terraform validate.
+Executa automaticamente em todo push que alterar arquivos .tf.
 
----
+## Como usar
 
-## Requisitos
-- Secrets `DOCKER_USERNAME` e `DOCKER_PASSWORD` configurados no repositório
+Copie os arquivos de workflow para a pasta .github/workflows/ do seu repositorio.
+Configure os secrets necessarios em Settings > Secrets > Actions:
+- DOCKERHUB_USERNAME: seu usuario do DockerHub
+- DOCKERHUB_TOKEN: seu token de acesso do DockerHub
+- AWS_ACCESS_KEY_ID: sua chave de acesso AWS
+- AWS_SECRET_ACCESS_KEY: sua chave secreta AWS
