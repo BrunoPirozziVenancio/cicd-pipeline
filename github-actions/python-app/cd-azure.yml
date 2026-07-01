@@ -1,0 +1,40 @@
+name: CD Python App - Azure
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-azure:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Login no Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Login no Azure Container Registry
+        run: az acr login --name ${{ secrets.AZURE_ACR_NAME }}
+
+      - name: Build e push da imagem para o ACR
+        working-directory: apps/python-app
+        run: |
+          docker build -t ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/python-app:latest .
+          docker push ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/python-app:latest
+
+      - name: Deploy no Azure Container Instances
+        run: |
+          az container create \
+            --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} \
+            --name python-app \
+            --image ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/python-app:latest \
+            --cpu 1 \
+            --memory 1 \
+            --ports 5000 \
+            --registry-login-server ${{ secrets.AZURE_ACR_NAME }}.azurecr.io \
+            --registry-username ${{ secrets.AZURE_ACR_USERNAME }} \
+            --registry-password ${{ secrets.AZURE_ACR_PASSWORD }} \
+            --restart-policy Always

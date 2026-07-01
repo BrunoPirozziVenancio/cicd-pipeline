@@ -1,0 +1,36 @@
+name: CD Node App - OCI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-oci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Login no DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build e push da imagem
+        working-directory: apps/node-app
+        run: |
+          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/node-app:latest .
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/node-app:latest
+
+      - name: Deploy na instancia OCI via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.OCI_INSTANCE_HOST }}
+          username: opc
+          key: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          script: |
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/node-app:latest
+            docker stop node-app || true
+            docker rm node-app || true
+            docker run -d -p 3000:3000 --name node-app ${{ secrets.DOCKERHUB_USERNAME }}/node-app:latest

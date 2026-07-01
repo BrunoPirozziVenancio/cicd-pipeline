@@ -1,0 +1,76 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub-credentials')
+        IMAGE_NAME = 'python-app'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Instalar dependencias') {
+            steps {
+                dir('apps/python-app') {
+                    sh 'pip install -r requirements.txt'
+                }
+            }
+        }
+
+        stage('Lint') {
+            steps {
+                dir('apps/python-app') {
+                    sh 'pip install flake8 && flake8 app.py --max-line-length=120 || true'
+                }
+            }
+        }
+
+        stage('Testes') {
+            steps {
+                dir('apps/python-app') {
+                    sh 'pytest tests/'
+                }
+            }
+        }
+
+        stage('Build Docker') {
+            steps {
+                dir('apps/python-app') {
+                    sh "docker build -t ${IMAGE_NAME}:latest ."
+                }
+            }
+        }
+
+        stage('Push DockerHub') {
+            steps {
+                sh "echo ${DOCKERHUB_CREDENTIALS_PSW} | docker login -u ${DOCKERHUB_CREDENTIALS_USR} --password-stdin"
+                sh "docker tag ${IMAGE_NAME}:latest ${DOCKERHUB_CREDENTIALS_USR}/${IMAGE_NAME}:latest"
+                sh "docker push ${DOCKERHUB_CREDENTIALS_USR}/${IMAGE_NAME}:latest"
+            }
+        }
+
+        stage('Aprovacao Manual') {
+            steps {
+                input message: 'Aprovar deploy em producao?'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh "docker stop ${IMAGE_NAME} || true"
+                sh "docker rm ${IMAGE_NAME} || true"
+                sh "docker run -d -p 5000:5000 --name ${IMAGE_NAME} ${DOCKERHUB_CREDENTIALS_USR}/${IMAGE_NAME}:latest"
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker logout'
+        }
+    }
+}
